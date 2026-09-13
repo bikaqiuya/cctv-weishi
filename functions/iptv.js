@@ -1,13 +1,12 @@
 // edge-functions/iptv.js
 export default async function onRequest(context) {
   // ==================== 0. 安全 Auth Key 校验 ====================
-  var AUTH_KEY = context.env.IPTV_KEY || ''; // 环境变量中配置的访问密钥
+  var AUTH_KEY = context.env.IPTV_KEY || '';
   
   if (AUTH_KEY) {
     var requestUrl = new URL(context.request.url);
-    var clientKey = requestUrl.searchParams.get('key'); // 获取 URL 里的 ?key=xxx
+    var clientKey = requestUrl.searchParams.get('key');
     
-    // 如果 Token 不匹配或未提供，直接拒绝访问
     if (clientKey !== AUTH_KEY) {
       return new Response('403 Forbidden: Invalid or missing authentication Key.', {
         status: 403,
@@ -17,7 +16,7 @@ export default async function onRequest(context) {
   }
 
   // ==================== 配置项 ====================
-  var CACHE_TTL = 12 * 60 * 60 * 1000; // 12小时缓存
+  var CACHE_TTL = 12 * 60 * 60 * 1000;
   var CACHE_KEY = 'iptv_cache';
 
   var SOURCES_ENV = context.env.IPTV_SOURCES || 'https://iptv.msu7.cc.cd';
@@ -54,16 +53,19 @@ export default async function onRequest(context) {
     '17': 'CCTV-17 农业农村'
   };
 
-  // 检测是否属于画质标识
   function isHD(rawName) {
     return /(HD|4K|2K|8K|高清|超清|超高清)/i.test(rawName);
+  }
+
+  // 检测字符串是否为合法播放地址
+  function isPlayableUrl(url) {
+    return /^(http|https|rtmp|rtsp|p2p|mitv):\/\//i.test(url);
   }
 
   // ==================== 2. 频道名称标准化 ====================
   function normalizeChannelName(rawName) {
     var name = rawName.trim();
 
-    // ---- A. 央视 CCTV 系列标准化 ----
     if (/CCTV|中央/i.test(name)) {
       if (/CCTV-?5\+/i.test(name) || /中央-?5\+/i.test(name)) {
         return cctvMap['5+'];
@@ -85,7 +87,6 @@ export default async function onRequest(context) {
       if (/CETV/i.test(name)) return 'CETV-1';
     }
 
-    // ---- B. 卫视系列标准化 ----
     if (/卫视/.test(name) || /湖南台|浙江台|东方台|江苏台|北京台/i.test(name)) {
       var provinceMatch = name.match(/(北京|天津|上海|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|四川|贵州|云南|陕西|甘肃|青海|内蒙古|西藏|宁夏|新疆|兵团|深圳|东南|南方)/);
       if (provinceMatch) {
@@ -93,7 +94,6 @@ export default async function onRequest(context) {
       }
     }
 
-    // ---- C. 清理多余标签词 ----
     var cleanName = name
       .replace(/(HD|4K|8K|2K|高清|超清|标清|SD|PLUS|\+|频道|电视台)/gi, '')
       .replace(/[-_ ]/g, '')
@@ -102,7 +102,7 @@ export default async function onRequest(context) {
     return cleanName || name;
   }
 
-  // ==================== 3. 频道精准分组 logic ====================
+  // ==================== 3. 频道精准分组 ====================
   function getChannelGroup(rawName, cleanName) {
     var hasHDTag = isHD(rawName);
 
@@ -129,7 +129,7 @@ export default async function onRequest(context) {
     return null;
   }
 
-  // ==================== KV 缓存读写 ====================
+  // ==================== KV 缓存操作 ====================
   async function readCache() {
     try {
       return await IPTV_KV.get(CACHE_KEY, { type: 'json' });
@@ -147,17 +147,53 @@ export default async function onRequest(context) {
     } catch (e) {}
   }
 
-  // ==================== 获取源数据 ====================
+  // ==================== 获取并兼容解析 M3U / TXT 源 ====================
   async function fetchSource(url) {
     try {
       var res = await fetch(url, {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      return (await res.text())
-        .split('\n')
-        .map(function (x) { return x.trim(); })
-        .filter(Boolean);
+      var text = await res.text();
+      var lines = text.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      
+      var parsedChannels = [];
+      var lastTitle = '';
+
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+
+        // 处理 M3U 格式中的 #EXTINF 行
+        if (line.startsWith('#EXTINF:')) {
+          var titleMatch = line.match(/,(.+)$/);
+          if (titleMatch) {
+            lastTitle = titleMatch[1].trim();
+          }
+          continue;
+        }
+
+        // 忽略所有其他 # 开头的注释/标签行
+        if (line.startsWith('#')) continue;
+
+        // 如果是有效 URL 并且上面有抓到 M3U 标题
+        if (isPlayableUrl(line) && lastTitle) {
+          parsedChannels.push({ name: lastTitle, url: line });
+          lastTitle = '';
+          continue;
+        }
+
+        // 处理普通 TXT 格式 (频道名,播放地址)
+        if (line.indexOf(',') !== -1) {
+          var parts = line.split(',');
+          var name = parts[0].trim();
+          var playUrl = parts.slice(1).join(',').trim();
+          if (isPlayableUrl(playUrl)) {
+            parsedChannels.push({ name: name, url: playUrl });
+          }
+        }
+      }
+
+      return parsedChannels;
     } catch (e) {
       return [];
     }
@@ -165,25 +201,18 @@ export default async function onRequest(context) {
 
   // ==================== 构建 M3U 文件 ====================
   async function buildM3U() {
-    var lines = [];
+    var rawChannels = [];
     for (var i = 0; i < SOURCES.length; i++) {
-      lines = lines.concat(await fetchSource(SOURCES[i]));
+      rawChannels = rawChannels.concat(await fetchSource(SOURCES[i]));
     }
 
     var channels = {};
 
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i];
-      if (line.indexOf('#genre#') !== -1) continue;
-
-      var parts = line.split(',');
-      if (parts.length < 2) continue;
-
-      var rawName = parts[0].trim();
-      var url = parts.slice(1).join(',').trim();
+    for (var i = 0; i < rawChannels.length; i++) {
+      var rawName = rawChannels[i].name;
+      var url = rawChannels[i].url;
 
       var cleanName = normalizeChannelName(rawName);
-
       var group = getChannelGroup(rawName, cleanName);
       if (!group) continue;
 
