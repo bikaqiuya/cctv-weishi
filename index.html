@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>湿地保护 · Wetland Conservation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        /* ===== 全局样式 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f4f7f6;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        /* ===== 头部 ===== */
+        header {
+            background: linear-gradient(135deg, #2d6a4f, #40916c);
+            color: #fff;
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+        }
+
+        header p {
+            max-width: 700px;
+            margin: 0 auto;
+            opacity: 0.95;
+            font-size: 1.1rem;
+        }
+
+        /* ===== 内容区 ===== */
+        main {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        section {
+            margin-bottom: 50px;
+        }
+
+        h2 {
+            color: #1b4332;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+            border-left: 5px solid #52b788;
+            padding-left: 10px;
+        }
+
+        .intro {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        /* ===== 图片网格 ===== */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .card p {
+            padding: 15px;
+            font-size: 0.95rem;
+            color: #555;
+        }
+
+        /* ===== 页脚 ===== */
+        footer {
+            background: #1b4332;
+            color: #d8f3dc;
+            text-align: center;
+            padding: 25px 20px;
+            font-size: 0.9rem;
+        }
+
+        footer span {
+            color: #95d5b2;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌿 湿地保护</h1>
+    <p>
+        湿地被誉为“地球之肾”，在调节气候、净化水质、维护生物多样性等方面发挥着不可替代的作用。
+        保护湿地，就是守护人类共同的未来。
+    </p>
+</header>
+
+<main>
+    <!-- 简介 -->
+    <section>
+        <h2>关于湿地</h2>
+        <div class="intro">
+            <p>
+                湿地是指常年或季节性积水、生长湿生或水生植物的区域，
+                包括沼泽、泥炭地、滩涂、湖泊边缘及人工湿地等。
+                它们不仅是众多珍稀动植物的栖息地，也是应对气候变化的重要生态系统。
+            </p>
+        </div>
+    </section>
+
+    <!-- 图片展示 -->
+    <section>
+        <h2>湿地风貌</h2>
+        <div class="gallery">
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470" alt="湿地风光">
+                <p>宁静的湖边湿地，晨雾缭绕，生机盎然。</p>
+            </div>
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1475924156734-496f6cac6ec1" alt="芦苇湿地">
+                <p>成片的芦苇荡是鸟类重要的栖息环境。</p>
+            </div>
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1464278533981-50106e6176b1" alt="候鸟湿地">
+                <p>迁徙季节，成千上万只候鸟在此停歇。</p>
+            </div>
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1420593245297-ba9d1bd32c1c" alt="红树林湿地">
+                <p>红树林湿地有效抵御风暴潮，保护海岸线。</p>
+            </div>
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee" alt="高原湿地">
+                <p>高原湿地虽小，却是区域水资源的重要调节器。</p>
+            </div>
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1518837695005-2083093ee35b" alt="城市湿地">
+                <p>城市湿地公园为居民提供亲近自然的空间。</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <p>© 2026 湿地保护倡议 · 共建人与自然和谐共生的美好家园</p>
+    <p>图片来源：<span>Unsplash</span></p>
+</footer>
+
+</body>
+</html>
